@@ -1,5 +1,5 @@
 <!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>GENESIS-01</title><style>
-*{box-sizing:border-box}body{margin:0;background:#05080d;color:#d4e4ee;font:14px monospace}canvas{display:block}#hud{position:absolute;top:20px;left:20px;padding:20px;background:#0b1520e8;border:1px solid #385366;max-width:calc(100% - 40px)}h1{font-size:23px;letter-spacing:4px;margin:0;color:#9ce4ff}p{color:#9aafbd}input,button{background:#142534;color:#d4e4ee;border:1px solid #476579;padding:9px;font:inherit}input{width:100px}button{cursor:pointer}#status{position:absolute;bottom:20px;left:20px;color:#9ce4ff;pointer-events:none}@media(max-width:600px){#hud{top:8px;left:8px;padding:10px;max-width:calc(100% - 16px)}h1{font-size:17px}#hud p{margin:6px 0;font-size:11px}input,button{padding:6px;font-size:12px}input{width:112px}#status{bottom:10px;left:10px;font-size:11px}} </style><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script></head><body><div id="hud"><h1>GENESIS-01</h1><p>V0.2 / STRUCTURAL GENESIS</p><label>SEED <input id="seed" type="number" value="42" step="1"></label> <button id="generate">Rigenera</button> <button id="randomize" type="button">Casuale</button><p>Trascina: orbita · Rotella: zoom</p><button id="reset">Ripristina visuale</button></div><div id="status" role="status">Inizializzazione...</div><script type="module">
+*{box-sizing:border-box}body{margin:0;background:#05080d;color:#d4e4ee;font:14px monospace}canvas{display:block}#hud{position:absolute;top:20px;left:20px;padding:20px;background:#0b1520e8;border:1px solid #385366;max-width:calc(100% - 40px)}h1{font-size:23px;letter-spacing:4px;margin:0;color:#9ce4ff}p{color:#9aafbd}input,button{background:#142534;color:#d4e4ee;border:1px solid #476579;padding:9px;font:inherit}input{width:100px}button{cursor:pointer}#status{position:absolute;bottom:20px;left:20px;color:#9ce4ff;pointer-events:none}@media(max-width:600px){#hud{top:8px;left:8px;padding:10px;max-width:calc(100% - 16px)}h1{font-size:17px}#hud p{margin:6px 0;font-size:11px}input,button{padding:6px;font-size:12px}input{width:112px}#status{bottom:10px;left:10px;font-size:11px}} </style><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script></head><body><div id="hud"><h1>GENESIS-01</h1><p>V0.2.1 / RECURSIVE GENESIS</p><label>SEED <input id="seed" type="number" value="42" step="1"></label> <button id="generate">Rigenera</button> <button id="randomize" type="button">Casuale</button><p>Trascina: orbita · Rotella: zoom</p><button id="reset">Ripristina visuale</button></div><div id="status" role="status">Inizializzazione...</div><script type="module">
 import * as T from 'three';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
@@ -41,49 +41,74 @@ function solid(rings,m,parent=ship){
  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(v,3));g.computeVertexNormals();return mesh(g,m,0,0,0,parent)
 }
 const rings=sections.map(s=>corners.map((_,i)=>vertex(s,i)));solid(rings,hull);
-function patch(j,i,u,v){const k=(i+1)%8;return rings[j][i].clone().lerp(rings[j][k],u).lerp(rings[j+1][i].clone().lerp(rings[j+1][k],u),v)}
-function panel(j,i,u0,u1,v0,v1,depth,m){
- const a=patch(j,i,u0,v0),b=patch(j,i,u1,v0),c=patch(j,i,u1,v1),d=patch(j,i,u0,v1);
- const n=b.clone().sub(a).cross(d.clone().sub(a)).normalize();
- const base=[a,b,c,d].map(p=>p.clone().addScaledVector(n,-.025));
- const top=[a,b,c,d].map(p=>p.clone().addScaledVector(n,depth));
+// Each child has its own deterministic stream and inherits a bounded surface.
+const audit={checks:0,errors:[]};
+function check(ok,label){audit.checks++;if(!ok)audit.errors.push(label);return ok}
+function stream(key){let h=seed>>>0;for(const c of key)h=Math.imul(h^c.charCodeAt(0),16777619);return rng(h)}
+// Match the exact triangles of the parent mesh, not a bilinear approximation.
+function patch(j,i,u,v){const k=(i+1)%8,A=rings[j][i],B=rings[j][k],C=rings[j+1][k],D=rings[j+1][i];return u>=v?A.clone().multiplyScalar(1-u).addScaledVector(B,u-v).addScaledVector(C,v):A.clone().multiplyScalar(1-v).addScaledVector(C,u).addScaledVector(D,v-u)}
+function surface(j,i){return {point:(u,v)=>patch(j,i,u,v),normal:(u,v)=>{const k=(i+1)%8,A=rings[j][i],B=rings[j][k],C=rings[j+1][k],D=rings[j+1][i];return (u>=v?B.clone().sub(A).cross(C.clone().sub(A)):C.clone().sub(A).cross(D.clone().sub(A))).normalize()}}}
+function plate(parent,u0,u1,v0,v1,depth,m,group=ship){
+ if(!check(u0>=0&&v0>=0&&u1<=1&&v1<=1&&u1>u0&&v1>v0&&depth>0,'surface bounds'))return;
+ const point=(u,v)=>parent.point(u0+(u1-u0)*u,v0+(v1-v0)*v);
+ const normal=(u,v)=>parent.normal(u0+(u1-u0)*u,v0+(v1-v0)*v);
+ const top=(u,v)=>point(u,v).addScaledVector(normal(u,v),depth);
+ const bottom=(u,v)=>point(u,v).addScaledVector(normal(u,v),-.035);
+ // Split at the parent triangle seam to keep the child flush with the hull.
+ const cuts=[[u0,v0],[u1,v0],[u1,v1],[u0,v1]];
+ function clip(poly,sign){const out=[];for(let i=0;i<poly.length;i++){const a=poly[i],b=poly[(i+1)%poly.length],da=sign*(a[0]-a[1]),db=sign*(b[0]-b[1]);if(da>=-1e-9)out.push(a);if((da>0&&db<0)||(da<0&&db>0)){const t=da/(da-db);out.push([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t])}}return out}
  const verts=[];const tri=(a,b,c)=>verts.push(...a.toArray(),...b.toArray(),...c.toArray());
- tri(top[0],top[1],top[2]);tri(top[0],top[2],top[3]);
- for(let k=0;k<4;k++){const l=(k+1)%4;tri(base[k],base[l],top[l]);tri(base[k],top[l],top[k])}
- const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(verts,3));g.computeVertexNormals();mesh(g,m,0,0,0);
+ // A single conservative normal avoids cracks between the two clipped polygons.
+ const n=parent.normal(.5,.5);
+ const pos=(p,d)=>parent.point(...p).addScaledVector(n,d);
+ for(const sign of [-1,1]){const poly=clip(cuts,sign);for(let i=1;i<poly.length-1;i++){tri(pos(poly[0],depth),pos(poly[i],depth),pos(poly[i+1],depth));tri(pos(poly[0],-.035),pos(poly[i+1],-.035),pos(poly[i],-.035))}}
+ for(let i=0;i<4;i++){const a=cuts[i],b=cuts[(i+1)%4],da=a[0]-a[1],db=b[0]-b[1],edge=[a];if(da*db<0){const t=da/(da-db);edge.push([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t])}edge.push(b);for(let k=0;k<edge.length-1;k++){const p=edge[k],q=edge[k+1];tri(pos(p,-.035),pos(q,-.035),pos(q,depth));tri(pos(p,-.035),pos(q,depth),pos(p,depth))}}
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(verts,3));g.computeVertexNormals();mesh(g,m,0,0,0,group);
+ return {point:(u,v)=>point(u,v).addScaledVector(n,depth),normal:()=>n.clone()};
 }
 const armorMats=[dark,hull,mat(0x303941),mat(0x41494e)];
 for(let j=0;j<5;j++)for(let i=0;i<8;i++){
- const count=1+Math.floor(random()*3);
- for(let k=0;k<count;k++){const a=k/count+.035,b=(k+1)/count-.035;panel(j,i,.06,.94,a,b,.035+random()*.09,armorMats[Math.floor(random()*armorMats.length)])}
- if(random()<.5)panel(j,i,.15,.32,.12,.19,.15,amber);
+ const rand=stream('face/'+j+'/'+i),face=surface(j,i);
+ if(j===4&&[0,1,2].includes(i)){const frame=plate(face,.06,.94,.06,.94,.11,dark);const panes=1+Math.floor(rand()*3);for(let k=0;k<panes;k++)plate(frame,.1,.9,k/panes+.045,(k+1)/panes-.045,.035,glass);continue}
+ const count=1+Math.floor(rand()*3);
+ for(let k=0;k<count;k++){
+ const a=k/count+.035,b=(k+1)/count-.035;
+ const base=plate(face,.06,.94,a,b,.035+rand()*.07,armorMats[Math.floor(rand()*armorMats.length)]);
+ const kind=Math.floor(rand()*4);
+ if(kind===0){plate(base,.12,.88,.12,.88,.045+rand()*.045,steel)}
+ if(kind===1){const fins=3+Math.floor(rand()*4);for(let f=0;f<fins;f++)plate(base,.16,.84,(f+.18)/fins,(f+.65)/fins,.045,dark)}
+ if(kind===2){const socket=plate(base,.12,.42,.12,.4,.045,dark);plate(socket,.2,.8,.2,.8,.018,amber)}
+ if(kind===3){for(const u of [.1,.8])for(const v of [.1,.8])plate(base,u,u+.08,v,v+.08,.025,steel)}
+ }
 }
-for(const i of [0,1,2])panel(4,i,.12,.88,.12,.82,.16,glass);
-const aft=sections[0], count=style===0?1:style===3?3:2;
+const aft=sections[0],count=style===0?1:style===3?3:2;
 const radius=Math.min(aft.w/(count===1?1.1:count*.95),aft.h*.72);
 for(let k=0;k<count;k++){
- const x=(k-(count-1)/2)*radius*1.95,z=aft.z;
- // Each successive axial interval overlaps its predecessor.
- cyl(x,0,z-.17,radius*.84,radius*.9,.4,dark);
- cyl(x,0,z-.52,radius*.88,radius*.96,.42,steel);
- cyl(x,0,z-.86,radius*.96,radius*.78,.32,dark);
- cyl(x,0,z-1.04,radius*.74,radius*.74,.08,glow);
- const ring=mesh(new T.TorusGeometry(radius*.83,.045,8,24),steel,x,0,z-1.05);
+ const rand=stream('engine/'+k),x=(k-(count-1)/2)*radius*1.95,z=aft.z;
+ const engine=new T.Group();engine.position.set(x,0,z);engine.userData={type:'engine',radius};ship.add(engine);
+ let cursor=.055;
+ function stage(len,rFront,rBack,m){const front=cursor,back=cursor-len;check(len>.045&&rFront>0&&rBack>0,'engine stage');const o=cyl(0,0,(front+back)/2,rFront,rBack,len,m,'z',engine);cursor=back+.045;return {front,back,rFront,rBack}}
+ const mount=stage(.25+rand()*.15,radius*.84,radius*.9,dark);
+ const chamber=stage(.32+rand()*.32,radius*.9,radius*.92,steel);
+ const nozzle=stage(.24+rand()*.3,radius*.92,radius*(.75+rand()*.25),dark);
+ stage(.075,nozzle.rBack*.78,nozzle.rBack*.78,glow);
+ const fins=6+Math.floor(rand()*7);
+ for(let f=0;f<fins;f++){const angle=f*Math.PI*2/fins,rr=radius*.9;const o=box(Math.cos(angle)*rr,Math.sin(angle)*rr,(chamber.front+chamber.back)/2,radius*.13,radius*.18,(chamber.front-chamber.back)*.75,dark,engine);o.rotation.z=angle}
+ check(mount.front>0&&Math.abs(x)+radius*.84<=aft.w+.001,'engine mount envelope');
 }
 const mid=sections[2];
 for(const side of [-1,1]){
- const face=side===1?7:3;
- const center=patch(2,face,.5,.32);
- const port=new T.Group();port.position.copy(center);port.quaternion.setFromUnitVectors(new T.Vector3(1,0,0),new T.Vector3(side,0,0));ship.add(port);
+ const face=side===1?7:3,frame=surface(2,face),center=frame.point(.5,.32),normal=frame.normal(.5,.32);
+ const port=new T.Group();port.position.copy(center);port.quaternion.setFromUnitVectors(new T.Vector3(1,0,0),normal);ship.add(port);
  const rr=Math.min(mid.h*.43,.48);
  cyl(.07,0,0,rr*1.25,rr*1.25,.25,dark,'x',port);
  cyl(.25,0,0,rr,rr,.24,steel,'x',port);
  cyl(.39,0,0,rr*.76,rr*.76,.08,dark,'x',port);
  for(let k=0;k<8;k++){const a=k*Math.PI/4;box(.38,Math.cos(a)*rr*.87,Math.sin(a)*rr*.87,.08,.055,.055,amber,port)}
- port.userData={type:'dock',id:side<0?'A':'B',normal:[side,0,0],occupied:false};
+ port.userData={type:'dock',id:side<0?'A':'B',normal:normal.toArray(),occupied:false};
 }
-ship.userData={seed,style,sections,engineCount:count};
-status.textContent='SEED '+seed+' | '+['ALLUNGATA','MASSICCIA','LARGA','ALTA'][style]+' | '+count+' PROPULSORI | 2 ATTRACCHI';
+ship.userData={seed,style,sections,engineCount:count,audit};
+status.textContent='SEED '+seed+' | '+['ALLUNGATA','MASSICCIA','LARGA','ALTA'][style]+' | '+count+' PROPULSORI | 2 ATTRACCHI | VINCOLI: '+(audit.errors.length?'ATTENZIONE '+audit.errors.length:'OK '+audit.checks);
 }
 function regenerate(){const n=Number(document.querySelector('#seed').value);if(!Number.isSafeInteger(n)){status.textContent='Inserire un seed intero valido';return}build(n)}
 document.querySelector('#generate').onclick=regenerate;
