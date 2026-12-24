@@ -1,5 +1,5 @@
 <!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>GENESIS-01</title><style>
-*{box-sizing:border-box}body{margin:0;background:#05080d;color:#d4e4ee;font:14px monospace}canvas{display:block}#hud{position:absolute;top:20px;left:20px;padding:20px;background:#0b1520e8;border:1px solid #385366;max-width:calc(100% - 40px)}h1{font-size:23px;letter-spacing:4px;margin:0;color:#9ce4ff}p{color:#9aafbd}input,button,select{background:#142534;color:#d4e4ee;border:1px solid #476579;padding:9px;font:inherit}input{width:100px}button{cursor:pointer}#status{position:absolute;bottom:20px;left:20px;color:#9ce4ff;pointer-events:none}@media(max-width:600px){#hud{top:8px;left:8px;padding:10px;max-width:calc(100% - 16px)}h1{font-size:17px}#hud p{margin:6px 0;font-size:11px}input,button{padding:6px;font-size:12px}input{width:112px}#status{bottom:10px;left:10px;font-size:11px}} </style><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script></head><body><div id="hud"><h1>GENESIS-01</h1><p>V0.2.6 / PROCEDURAL DIVERSITY</p><label>SEED <input id="seed" type="number" value="42" step="1"></label> <button id="generate">Rigenera</button> <button id="randomize" type="button">Casuale</button><p>Trascina: orbita · Rotella: zoom</p><button id="reset">Ripristina visuale</button> <label>Qualità <select id="quality"><option value="auto">Automatica</option><option value="low">Bassa</option><option value="medium" selected>Media</option><option value="high">Alta</option><option value="ultra">Ultra</option></select></label><details style="margin-top:8px"><summary>Diagnostica superfici</summary><div id="diagnostics" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px"><label><input style="width:auto" type="checkbox" id="tex" checked>Texture</label><label><input style="width:auto" type="checkbox" id="rough" checked>Rugosità</label><label><input style="width:auto" type="checkbox" id="bump">Rilievo</label><label><input style="width:auto" type="checkbox" id="reflection" checked>Riflessi</label><label><input style="width:auto" type="checkbox" id="shadow" checked>Ombre</label></div></details><details style="margin-top:8px"><summary>Prestazioni</summary><div id="perf">In attesa...</div></details></div><div id="status" role="status">Inizializzazione...</div><script type="module">
+*{box-sizing:border-box}body{margin:0;background:#05080d;color:#d4e4ee;font:14px monospace}canvas{display:block}#hud{position:absolute;top:20px;left:20px;padding:20px;background:#0b1520e8;border:1px solid #385366;max-width:calc(100% - 40px)}h1{font-size:23px;letter-spacing:4px;margin:0;color:#9ce4ff}p{color:#9aafbd}input,button,select{background:#142534;color:#d4e4ee;border:1px solid #476579;padding:9px;font:inherit}input{width:100px}button{cursor:pointer}#status{position:absolute;bottom:20px;left:20px;color:#9ce4ff;pointer-events:none}@media(max-width:600px){#hud{top:8px;left:8px;padding:10px;max-width:calc(100% - 16px)}h1{font-size:17px}#hud p{margin:6px 0;font-size:11px}input,button{padding:6px;font-size:12px}input{width:112px}#status{bottom:10px;left:10px;font-size:11px}} </style><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script></head><body><div id="hud"><h1>GENESIS-01</h1><p>V0.2.7 / INDUSTRIAL REALISM</p><label>SEED <input id="seed" type="number" value="42" step="1"></label> <button id="generate">Rigenera</button> <button id="randomize" type="button">Casuale</button><p>Trascina: orbita · Rotella: zoom</p><button id="reset">Ripristina visuale</button> <label>Qualità <select id="quality"><option value="auto">Automatica</option><option value="low">Bassa</option><option value="medium" selected>Media</option><option value="high">Alta</option><option value="ultra">Ultra</option></select></label><details style="margin-top:8px"><summary>Diagnostica superfici</summary><div id="diagnostics" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px"><label><input style="width:auto" type="checkbox" id="tex" checked>Texture</label><label><input style="width:auto" type="checkbox" id="rough" checked>Rugosità</label><label><input style="width:auto" type="checkbox" id="bump">Rilievo</label><label><input style="width:auto" type="checkbox" id="reflection" checked>Riflessi</label><label><input style="width:auto" type="checkbox" id="shadow" checked>Ombre</label></div></details><details style="margin-top:8px"><summary>Prestazioni</summary><div id="perf">In attesa...</div></details></div><div id="status" role="status">Inizializzazione...</div><script type="module">
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
@@ -41,7 +41,7 @@ function batchShip(){ship.updateMatrixWorld(true);const buckets=new Map(),invers
 function build(seed){
 if(ship){scene.remove(ship);const materials=new Set();ship.traverse(o=>{if(o.isMesh){o.geometry.dispose();materials.add(o.material)}});materials.forEach(m=>m.dispose())}
 const random=rng(seed);ship=new T.Group();scene.add(ship);
-const hull=mat(0x41474b,.72,.76),dark=mat(0x22272b,.65,.82),steel=mat(0x74777a,.9,.52),orange=mat(0x85552f,.65,.7),glass=new T.MeshPhysicalMaterial({color:0x14252e,metalness:.25,roughness:.13,clearcoat:1,clearcoatRoughness:.08,envMapIntensity:1.5}),glow=mat(0x66ccff,.1,.3,0x168aff),amber=mat(0xff9b35,.1,.4,0xff6500);
+const hull=mat(0x41474b,.72,.76),dark=mat(0x22272b,.65,.82),steel=mat(0x74777a,.9,.52),orange=mat(0x85552f,.65,.7),glass=new T.MeshPhysicalMaterial({color:0x14252e,metalness:.25,roughness:.13,clearcoat:1,clearcoatRoughness:.22,envMapIntensity:.85}),glow=mat(0x66ccff,.1,.3,0x168aff),amber=mat(0xff9b35,.1,.4,0xff6500);
 function mesh(g,m,x,y,z,parent=ship){projectedUV(g);const o=new T.Mesh(g,m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}
 const box=(x,y,z,w,h,d,m,parent=ship)=>mesh(new T.BoxGeometry(w,h,d),m,x,y,z,parent);
 function cyl(x,y,z,r1,r2,h,m,axis='z',parent=ship){const o=mesh(new T.CylinderGeometry(r1,r2,h,[12,24,40,64][qualityLevel()]),m,x,y,z,parent);if(axis==='z')o.rotation.x=Math.PI/2;if(axis==='x')o.rotation.z=Math.PI/2;return o}
@@ -80,7 +80,7 @@ function plate(parent,u0,u1,v0,v1,depth,m,group=ship){
  const top=(u,v)=>point(u,v).addScaledVector(normal(u,v),depth);
  const bottom=(u,v)=>point(u,v).addScaledVector(normal(u,v),-.035);
  // Split at the parent triangle seam to keep the child flush with the hull.
- const chamfer=Math.min(u1-u0,v1-v0)*.12;const cuts=[[u0+chamfer,v0],[u1-chamfer,v0],[u1,v0+chamfer],[u1,v1-chamfer],[u1-chamfer,v1],[u0+chamfer,v1],[u0,v1-chamfer],[u0,v0+chamfer]];
+ const chamfer=Math.min(u1-u0,v1-v0)*.16;const cuts=[[u0+chamfer,v0],[u1-chamfer,v0],[u1,v0+chamfer],[u1,v1-chamfer],[u1-chamfer,v1],[u0+chamfer,v1],[u0,v1-chamfer],[u0,v0+chamfer]];
  function clip(poly,sign){const out=[];for(let i=0;i<poly.length;i++){const a=poly[i],b=poly[(i+1)%poly.length],da=sign*(a[0]-a[1]),db=sign*(b[0]-b[1]);if(da>=-1e-9)out.push(a);if((da>0&&db<0)||(da<0&&db>0)){const t=da/(da-db);out.push([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t])}}return out}
  const verts=[];const tri=(a,b,c)=>verts.push(...a.toArray(),...b.toArray(),...c.toArray());
  // A single conservative normal avoids cracks between the two clipped polygons.
@@ -92,6 +92,18 @@ function plate(parent,u0,u1,v0,v1,depth,m,group=ship){
  return {point:(u,v)=>point(u,v).addScaledVector(n,depth),normal:()=>n.clone()};
 }
 const armorMats=[dark,hull,mat(0x303941),mat(0x41494e)];
+const edgeMetal=mat(0x62686a,.8,.58),ceramic=mat(0x77766c,.18,.83),warning=mat(0xa58b42,.35,.72);
+function tubeBetween(a,b,r,m,parent=ship){const d=b.clone().sub(a);if(d.length()<1e-5)return;const o=mesh(new T.CylinderGeometry(r,r,d.length()+r*.2,qualityLevel()>=2?12:8),m,0,0,0,parent);o.position.copy(a).lerp(b,.5);o.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),d.normalize());}
+function serviceDetail(base,rand){
+ const w=base.point(.15,.5).distanceTo(base.point(.85,.5)),h=base.point(.5,.15).distanceTo(base.point(.5,.85));
+ if(Math.min(w,h)<.22)return;
+ const n=base.normal(.5,.5),r=Math.min(.025,w*.055,h*.055);
+ const p=(u,v)=>base.point(u,v).addScaledVector(n,r*.8);
+ const mode=Math.floor(rand()*3);
+ if(mode===0){const pts=[[.18,.2],[.18,.42],[.78,.65],[.78,.8]].map(([u,v])=>p(u,v));for(let i=1;i<pts.length;i++)tubeBetween(pts[i-1],pts[i],r,edgeMetal);for(const [u,v] of [[.18,.2],[.78,.8]])fitting(base,u,v,r*1.7,r*2.2,steel);}
+ if(mode===1){const inset=plate(base,.18,.82,.18,.82,.035,dark);for(let i=0;i<5;i++)plate(inset,.12,.88,(i+.12)/5,(i+.65)/5,.025,ceramic);}
+ if(mode===2){for(let i=0;i<3;i++)plate(base,.18+i*.22,.28+i*.22,.18,.28,.009,warning);}
+}
 const layout=stream('layout'),cockpit=Math.floor(layout()*3),drive=Math.floor(layout()*3);
 const technical=new Map();
 const radiatorSection=layout()<.5?1:2;
@@ -129,7 +141,7 @@ for(let j=0;j<5;j++)for(let i=0;i<8;i++){
  if(kind===9){for(const v of [.25,.5,.75])plate(housing,.18,.82,v-.055,v+.055,.04,orange)}
  }
  if(qualityLevel()>=2){for(const u of [.15,.85])for(const v of [.15,.85]){const p=base.point(u,v),n=base.normal(u,v);const bolt=mesh(new T.CylinderGeometry(.025,.032,.025,qualityLevel()===3?12:6),steel,0,0,0);bolt.position.copy(p).addScaledVector(n,.006);bolt.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),n)}}
- if(qualityLevel()===3){for(let f=0;f<5;f++)plate(base,.45,.55,.12+f*.045,.14+f*.045,.012,dark)}
+ if(qualityLevel()>=2&&kind===0)serviceDetail(base,stream('service/'+j+'/'+i+'/'+k));
 
  }
 }
@@ -144,7 +156,13 @@ for(let k=0;k<count;k++){
  const chamber=stage((drive===1?.65:.32)+rand()*.25,radius*.9,radius*(drive===2?.72:.92),steel);
  const nozzle=stage(.24+rand()*.3,chamber.rBack,radius*(drive===2?1:drive===1?.68:.88),dark);
  const bands=drive===1?6:drive===2?2:4;for(let f=0;f<bands;f++){const t=(f+.5)/bands,z=chamber.front-t*(chamber.front-chamber.back),rr=T.MathUtils.lerp(chamber.rFront,chamber.rBack,t);mesh(new T.TorusGeometry(rr,radius*.045,8,32),f%2?dark:steel,0,0,z,engine)}
- stage(.075,nozzle.rBack*.78,nozzle.rBack*.78,glow);
+ // Open exhaust bell: annular wall and recessed luminous throat.
+ const end=nozzle.back;
+ const outer=nozzle.rBack,inner=outer*.72;
+ const bell=new T.LatheGeometry([new T.Vector2(outer,0),new T.Vector2(outer,-radius*.15),new T.Vector2(inner,-radius*.15),new T.Vector2(inner*.72,0),new T.Vector2(outer,0)],[16,24,40,64][qualityLevel()]);
+ const lip=mesh(bell,edgeMetal,0,0,end,engine);lip.rotation.x=Math.PI/2;
+ cyl(0,0,end-radius*.025,inner*.68,inner*.68,.035,glow,'z',engine);
+ if(qualityLevel()>=2){for(let f=0;f<6;f++){const a=f*Math.PI/3,rr=radius*.86;const p=new T.Vector3(Math.cos(a)*rr,Math.sin(a)*rr,chamber.front-.03),q=new T.Vector3(Math.cos(a)*rr,Math.sin(a)*rr,chamber.back+.03);tubeBetween(p,q,radius*.035,edgeMetal,engine);}}
  const fins=[4,8,12,18][qualityLevel()]+Math.floor(rand()*3);
  for(let f=0;f<fins;f++){const angle=f*Math.PI*2/fins,rr=(chamber.rFront+chamber.rBack)*.5;const o=box(Math.cos(angle)*rr,Math.sin(angle)*rr,(chamber.front+chamber.back)/2,radius*.13,radius*.18,(chamber.front-chamber.back)*.75,dark,engine);o.rotation.z=angle}
  check(mount.front>0&&Math.abs(x)+radius*.84<=aft.w+.001,'engine mount envelope');
