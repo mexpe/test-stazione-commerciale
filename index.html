@@ -1,14 +1,17 @@
 <!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>GENESIS-01</title><style>
-*{box-sizing:border-box}body{margin:0;background:#05080d;color:#d4e4ee;font:14px monospace}canvas{display:block}#hud{position:absolute;top:20px;left:20px;padding:20px;background:#0b1520e8;border:1px solid #385366;max-width:calc(100% - 40px)}h1{font-size:23px;letter-spacing:4px;margin:0;color:#9ce4ff}p{color:#9aafbd}input,button{background:#142534;color:#d4e4ee;border:1px solid #476579;padding:9px;font:inherit}input{width:100px}button{cursor:pointer}#status{position:absolute;bottom:20px;left:20px;color:#9ce4ff;pointer-events:none}</style><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script></head><body><div id="hud"><h1>GENESIS-01</h1><p>V0.1 / UNITÀ ORIGINARIA</p><label>SEED <input id="seed" type="number" value="42" step="1"></label> <button id="generate">Rigenera</button><p>Trascina: orbita · Rotella: zoom</p><button id="reset">Ripristina visuale</button></div><div id="status" role="status">Inizializzazione...</div><script type="module">
+*{box-sizing:border-box}body{margin:0;background:#05080d;color:#d4e4ee;font:14px monospace}canvas{display:block}#hud{position:absolute;top:20px;left:20px;padding:20px;background:#0b1520e8;border:1px solid #385366;max-width:calc(100% - 40px)}h1{font-size:23px;letter-spacing:4px;margin:0;color:#9ce4ff}p{color:#9aafbd}input,button{background:#142534;color:#d4e4ee;border:1px solid #476579;padding:9px;font:inherit}input{width:100px}button{cursor:pointer}#status{position:absolute;bottom:20px;left:20px;color:#9ce4ff;pointer-events:none}</style><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script></head><body><div id="hud"><h1>GENESIS-01</h1><p>V0.1.1 / INDUSTRIAL REFIT</p><label>SEED <input id="seed" type="number" value="42" step="1"></label> <button id="generate">Rigenera</button><p>Trascina: orbita · Rotella: zoom</p><button id="reset">Ripristina visuale</button></div><div id="status" role="status">Inizializzazione...</div><script type="module">
 import * as T from 'three';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 const status=document.querySelector('#status');
 const scene=new T.Scene();scene.background=new T.Color(0x03060b);
 const camera=new T.PerspectiveCamera(48,innerWidth/innerHeight,.1,1500);camera.position.set(13,9,17);
 const renderer=new T.WebGLRenderer({antialias:true});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.toneMapping=T.ACESFilmicToneMapping;document.body.prepend(renderer.domElement);
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
+const pmrem=new T.PMREMGenerator(renderer);const room=new RoomEnvironment();const env=pmrem.fromScene(room,.05);scene.environment=env.texture;scene.environmentIntensity=.65;room.dispose();pmrem.dispose();
 const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.minDistance=5;controls.maxDistance=70;controls.saveState();
 scene.add(new T.HemisphereLight(0xb9d9ff,0x353039,1.8));
-for(const [color,power,pos] of [[0xffe4ca,4,[8,12,5]],[0x548cff,3,[-9,3,-7]]]){const l=new T.DirectionalLight(color,power);l.position.set(...pos);scene.add(l)}
+for(const [color,power,pos] of [[0xffe4ca,4,[8,12,5]],[0x548cff,3,[-9,3,-7]]]){const l=new T.DirectionalLight(color,power);l.position.set(...pos);if(color===0xffe4ca){l.castShadow=true;l.shadow.mapSize.set(1024,1024);Object.assign(l.shadow.camera,{left:-8,right:8,top:8,bottom:-8,near:.5,far:40});l.shadow.normalBias=.025;}scene.add(l)}
 function rng(seed){let a=seed>>>0;return()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}}
 const starRandom=rng(1234), stars=[];for(let i=0;i<3500;i++){const z=starRandom()*2-1,a=starRandom()*Math.PI*2,r=350+starRandom()*300,s=Math.sqrt(1-z*z);stars.push(r*s*Math.cos(a),r*z,r*s*Math.sin(a))}
 const sg=new T.BufferGeometry();sg.setAttribute('position',new T.Float32BufferAttribute(stars,3));scene.add(new T.Points(sg,new T.PointsMaterial({color:0xb5c9e6,size:.65,sizeAttenuation:true})));
@@ -18,15 +21,29 @@ function build(seed){
 if(ship){scene.remove(ship);const materials=new Set();ship.traverse(o=>{if(o.isMesh){o.geometry.dispose();materials.add(o.material)}});materials.forEach(m=>m.dispose())}
 const random=rng(seed);ship=new T.Group();scene.add(ship);
 const hull=mat(0x46505a),dark=mat(0x202830),steel=mat(0x78838b),orange=mat(0xa85a24),glass=mat(0x163b50,.85,.16,0x092e44),glow=mat(0x66ccff,.1,.3,0x168aff),amber=mat(0xff9b35,.1,.4,0xff6500);
-function mesh(g,m,x,y,z,parent=ship){const o=new T.Mesh(g,m);o.position.set(x,y,z);parent.add(o);return o}
+function mesh(g,m,x,y,z,parent=ship){const o=new T.Mesh(g,m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}
 const box=(x,y,z,w,h,d,m,parent=ship)=>mesh(new T.BoxGeometry(w,h,d),m,x,y,z,parent);
 function cyl(x,y,z,r1,r2,h,m,axis='z',parent=ship){const o=mesh(new T.CylinderGeometry(r1,r2,h,12),m,x,y,z,parent);if(axis==='z')o.rotation.x=Math.PI/2;if(axis==='x')o.rotation.z=Math.PI/2;return o}
 const length=7+random()*2,width=2.2+random()*.7;
 const shape=new T.Shape();shape.moveTo(-width/2,-.55);shape.lineTo(-width*.36,-.9);shape.lineTo(width*.36,-.9);shape.lineTo(width/2,-.55);shape.lineTo(width/2,.55);shape.lineTo(width*.32,.95);shape.lineTo(-width*.32,.95);shape.lineTo(-width/2,.55);shape.closePath();
 const geo=new T.ExtrudeGeometry(shape,{depth:length,bevelEnabled:true,bevelThickness:.22,bevelSize:.18,bevelSegments:1,steps:1});geo.translate(0,0,-length/2);mesh(geo,hull,0,0,0);
-const nose=cyl(0,0,length/2+.5,.55,width*.49,1.1,hull); // cylinder top points forward
+function armor(x,y,z,w,d,h,m,taper=.65){
+ const p=new T.Shape();p.moveTo(-w/2,-d/2);p.lineTo(w/2,-d/2);p.lineTo(w*taper/2,d/2);p.lineTo(-w*taper/2,d/2);p.closePath();
+ const g=new T.ExtrudeGeometry(p,{depth:h,bevelEnabled:true,bevelThickness:.045,bevelSize:.045,bevelSegments:1});g.rotateX(-Math.PI/2);return mesh(g,m,x,y,z);
+}
+const nose=cyl(0,0,length/2+.5,.55,width*.49,1.1,hull);
+armor(0,.35,length/2+.24,width*.88,1.2,.3,steel,.48);
+const panelMats=[hull,steel,dark,mat(0x515b62),mat(0x343d46)];
+function pipe(points,r,m){return mesh(new T.TubeGeometry(new T.CatmullRomCurve3(points.map(p=>new T.Vector3(...p))),18,r,6,false),m,0,0,0)}
+function ring(x,y,z,r,t,m){return mesh(new T.TorusGeometry(r,t,8,24),m,x,y,z)}
+
 box(0,.82,length/2-.85,width*.68,.28,1.65,glass);
 box(0,1.02,length/2-.85,.09,.12,1.7,steel);
+for(const side of [-1,1]){
+ const cheek=armor(side*width*.43,.48,length/2-.75,.45,2.1,.22,dark,.55);cheek.rotation.z=side*-.22;
+ const win=box(side*width*.35,.7,length/2-.55,.09,.29,1.15,glass);win.rotation.z=side*.18;
+}
+
 for(const side of [-1,1]){
 const x=side*(width/2+.65);box(x,-.25,-.9,1.05,1.1,length*.65,dark);
 box(x,.35,-.9,.95,.18,length*.61,hull);
@@ -36,6 +53,21 @@ const port=new T.Group();port.position.set(side*(width/2+1.24),-.1,.85);ship.add
 for(let i=0;i<8;i++){const a=i*Math.PI/4;box(side*.22,Math.cos(a)*.52,Math.sin(a)*.52,.08,.09,.09,amber,port)}
 port.userData={type:'dock',id:side<0?'A':'B',normal:[side,0,0],occupied:false};
 for(let i=0;i<5;i++)box(x,-.87,-2+i*.55,.75,.12,.17,steel);
+for(let i=0;i<6;i++){
+ const z=-length*.35+i*length*.105;
+ armor(x,.49,z,.94,.65,.13+random()*.09,panelMats[Math.floor(random()*panelMats.length)],.72+random()*.2);
+ for(const dx of [-.32,.32])cyl(x+dx,.72,z-.18,.035,.035,.045,steel,'y');
+}
+for(let i=0;i<9;i++)box(x+side*.52,-.22,-length*.28+i*.19,.12,.5,.075,steel);
+pipe([[x+side*.5,.1,-length*.34],[x+side*.7,.1,-length*.29],[x+side*.7,.1,-1.1],[x+side*.5,.1,-.8]],.055,orange);
+pipe([[x+side*.5,-.35,-length*.34],[x+side*.65,-.35,-length*.29],[x+side*.65,-.35,-.9],[x+side*.5,-.35,-.7]],.04,steel);
+for(let i=0;i<4;i++)ring(x,-.25,-length/2-.15-i*.19,.52-i*.018,.055,i%2?dark:steel);
+ring(x,-.25,-length/2-1.08,.44,.035,glow);
+for(let i=0;i<10;i++){const a=i*Math.PI/5;const fin=box(x+Math.cos(a)*.57,-.25+Math.sin(a)*.57,-length/2-.45,.11,.15,.7,dark);fin.rotation.z=a;}
+const engineLight=new T.PointLight(0x359aff,2,3);engineLight.position.set(x,-.25,-length/2-1.2);ship.add(engineLight);
+const nav=box(x+side*.54,.25,length*.19,.08,.12,.22,side<0?mat(0xff3333,.1,.4,0xff1111):mat(0x33ff99,.1,.4,0x11ff55));
+nav.userData.blink=true;
+
 }
 for(let i=0;i<8;i++)box(0,1.08,-length*.42+i*.45,.45,.15,.18,dark);
 box(0,-1.03,0,.65,.25,length*.6,dark);
@@ -44,5 +76,5 @@ status.textContent='SEED '+seed+' | 2 PORTE DI ATTRACCO | UNITÀ MONOPOSTO';
 function regenerate(){const n=Number(document.querySelector('#seed').value);if(!Number.isSafeInteger(n)){status.textContent='Inserire un seed intero valido';return}build(n)}
 document.querySelector('#generate').onclick=regenerate;document.querySelector('#reset').onclick=()=>controls.reset();regenerate();
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
-renderer.setAnimationLoop(()=>{controls.update();renderer.render(scene,camera)});
+renderer.setAnimationLoop((time)=>{controls.update();if(ship)ship.traverse(o=>{if(o.userData.blink)o.material.emissiveIntensity=1.2+1.1*Math.sin(time*.004)});renderer.render(scene,camera)});
 </script></body></html>
