@@ -1,5 +1,5 @@
 <!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>GENESIS-01</title><style>
-*{box-sizing:border-box}body{margin:0;background:#05080d;color:#d4e4ee;font:14px monospace}canvas{display:block}#hud{position:absolute;top:20px;left:20px;padding:20px;background:#0b1520e8;border:1px solid #385366;max-width:calc(100% - 40px)}h1{font-size:23px;letter-spacing:4px;margin:0;color:#9ce4ff}p{color:#9aafbd}input,button,select{background:#142534;color:#d4e4ee;border:1px solid #476579;padding:9px;font:inherit}input{width:100px}button{cursor:pointer}#status{position:absolute;bottom:20px;left:20px;color:#9ce4ff;pointer-events:none}@media(max-width:600px){#hud{top:8px;left:8px;padding:10px;max-width:calc(100% - 16px)}h1{font-size:17px}#hud p{margin:6px 0;font-size:11px}input,button{padding:6px;font-size:12px}input{width:112px}#status{bottom:10px;left:10px;font-size:11px}} </style><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script></head><body><div id="hud"><h1>GENESIS-01</h1><p>V0.2.3 / REALISTIC MATERIALS</p><label>SEED <input id="seed" type="number" value="42" step="1"></label> <button id="generate">Rigenera</button> <button id="randomize" type="button">Casuale</button><p>Trascina: orbita · Rotella: zoom</p><button id="reset">Ripristina visuale</button> <label>Qualità <select id="quality"><option value="low">Bassa</option><option value="medium" selected>Media</option><option value="high">Alta</option><option value="ultra">Ultra</option></select></label></div><div id="status" role="status">Inizializzazione...</div><script type="module">
+*{box-sizing:border-box}body{margin:0;background:#05080d;color:#d4e4ee;font:14px monospace}canvas{display:block}#hud{position:absolute;top:20px;left:20px;padding:20px;background:#0b1520e8;border:1px solid #385366;max-width:calc(100% - 40px)}h1{font-size:23px;letter-spacing:4px;margin:0;color:#9ce4ff}p{color:#9aafbd}input,button,select{background:#142534;color:#d4e4ee;border:1px solid #476579;padding:9px;font:inherit}input{width:100px}button{cursor:pointer}#status{position:absolute;bottom:20px;left:20px;color:#9ce4ff;pointer-events:none}@media(max-width:600px){#hud{top:8px;left:8px;padding:10px;max-width:calc(100% - 16px)}h1{font-size:17px}#hud p{margin:6px 0;font-size:11px}input,button{padding:6px;font-size:12px}input{width:112px}#status{bottom:10px;left:10px;font-size:11px}} </style><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script></head><body><div id="hud"><h1>GENESIS-01</h1><p>V0.2.4 / ADVANCED GEOMETRY</p><label>SEED <input id="seed" type="number" value="42" step="1"></label> <button id="generate">Rigenera</button> <button id="randomize" type="button">Casuale</button><p>Trascina: orbita · Rotella: zoom</p><button id="reset">Ripristina visuale</button> <label>Qualità <select id="quality"><option value="low">Bassa</option><option value="medium" selected>Media</option><option value="high">Alta</option><option value="ultra">Ultra</option></select></label></div><div id="status" role="status">Inizializzazione...</div><script type="module">
 import * as T from 'three';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
@@ -27,8 +27,9 @@ function metalMaps(){
  return {map:tex(albedo,true),roughnessMap:tex(rough),bumpMap:tex(height)};
 }
 const maps=metalMaps();
+const qualityLevel=()=>['low','medium','high','ultra'].indexOf(document.querySelector('#quality').value);
 function projectedUV(g){if(g.getAttribute('uv'))return;const p=g.getAttribute('position'),n=g.getAttribute('normal'),uv=[];for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),nx=Math.abs(n.getX(i)),ny=Math.abs(n.getY(i)),nz=Math.abs(n.getZ(i));uv.push(...(nx>=ny&&nx>=nz?[z*.85,y*.85]:ny>=nz?[x*.85,z*.85]:[x*.85,y*.85]))}g.setAttribute('uv',new T.Float32BufferAttribute(uv,2))}
-const mat=(color,metalness=.7,roughness=.55,emissive=0)=>new T.MeshStandardMaterial({color,metalness,roughness,emissive,emissiveIntensity:emissive?2:0,...(!emissive?{...maps,bumpScale:.035}: {})});
+const mat=(color,metalness=.7,roughness=.55,emissive=0)=>new T.MeshStandardMaterial({color,metalness,roughness,emissive,emissiveIntensity:emissive?2:0,...(!emissive?{...maps,bumpScale:.009}: {})});
 let ship;
 function build(seed){
 if(ship){scene.remove(ship);const materials=new Set();ship.traverse(o=>{if(o.isMesh){o.geometry.dispose();materials.add(o.material)}});materials.forEach(m=>m.dispose())}
@@ -36,14 +37,18 @@ const random=rng(seed);ship=new T.Group();scene.add(ship);
 const hull=mat(0x41474b,.72,.76),dark=mat(0x22272b,.65,.82),steel=mat(0x74777a,.9,.52),orange=mat(0x85552f,.65,.7),glass=new T.MeshPhysicalMaterial({color:0x14252e,metalness:.25,roughness:.13,clearcoat:1,clearcoatRoughness:.08,envMapIntensity:1.5}),glow=mat(0x66ccff,.1,.3,0x168aff),amber=mat(0xff9b35,.1,.4,0xff6500);
 function mesh(g,m,x,y,z,parent=ship){projectedUV(g);const o=new T.Mesh(g,m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}
 const box=(x,y,z,w,h,d,m,parent=ship)=>mesh(new T.BoxGeometry(w,h,d),m,x,y,z,parent);
-function cyl(x,y,z,r1,r2,h,m,axis='z',parent=ship){const o=mesh(new T.CylinderGeometry(r1,r2,h,32),m,x,y,z,parent);if(axis==='z')o.rotation.x=Math.PI/2;if(axis==='x')o.rotation.z=Math.PI/2;return o}
+function cyl(x,y,z,r1,r2,h,m,axis='z',parent=ship){const o=mesh(new T.CylinderGeometry(r1,r2,h,[12,24,40,64][qualityLevel()]),m,x,y,z,parent);if(axis==='z')o.rotation.x=Math.PI/2;if(axis==='x')o.rotation.z=Math.PI/2;return o}
 
 const L=6+random()*5,W=1.65+random()*2.15,H=.65+random()*.85;
-const style=Math.floor(random()*4), sides=8;
+const style=Math.floor(random()*8), sides=8;
 const profiles=[[.0,.62,.65],[.16,.85,.85],[.38,1,1],[.65,.85,.9],[.85,.72,.72],[1,.38,.48]];
 if(style===1){profiles[1][1]=1.25;profiles[2][1]=1.35;profiles[4][1]=.5}
 if(style===2){profiles[1][1]=.55;profiles[2][1]=.72;profiles[3][1]=1.35;profiles[4][1]=1.15}
 if(style===3){profiles[1][2]=1.4;profiles[2][2]=1.5;profiles[3][2]=.75}
+if(style===4){profiles[0][1]=1.25;profiles[1][1]=1.4;profiles[2][1]=.9;profiles[3][1]=.58;profiles[4][1]=.55}
+if(style===5){profiles[0][1]=.85;profiles[1][1]=.65;profiles[2][1]=.65;profiles[3][1]=1.45;profiles[4][1]=1.35}
+if(style===6){profiles[1][2]=.65;profiles[2][2]=.7;profiles[3][2]=1.5;profiles[4][2]=1.35}
+if(style===7){profiles[0][1]=1.15;profiles[1][1]=1.3;profiles[2][1]=1.35;profiles[3][1]=1.3;profiles[4][1]=1.1;profiles[5][1]=.85}
 const sections=profiles.map(([t,w,h],i)=>({z:(t-.5)*L,w:W*w*(.92+random()*.16)/2,h:H*h*(.92+random()*.16)}));
 const corners=[[1,.48],[.58,1],[-.58,1],[-1,.48],[-1,-.48],[-.58,-1],[.58,-1],[1,-.48]];
 const vertex=(s,i)=>new T.Vector3(corners[i%8][0]*s.w,corners[i%8][1]*s.h,s.z);
@@ -68,14 +73,14 @@ function plate(parent,u0,u1,v0,v1,depth,m,group=ship){
  const top=(u,v)=>point(u,v).addScaledVector(normal(u,v),depth);
  const bottom=(u,v)=>point(u,v).addScaledVector(normal(u,v),-.035);
  // Split at the parent triangle seam to keep the child flush with the hull.
- const cuts=[[u0,v0],[u1,v0],[u1,v1],[u0,v1]];
+ const chamfer=Math.min(u1-u0,v1-v0)*.12;const cuts=[[u0+chamfer,v0],[u1-chamfer,v0],[u1,v0+chamfer],[u1,v1-chamfer],[u1-chamfer,v1],[u0+chamfer,v1],[u0,v1-chamfer],[u0,v0+chamfer]];
  function clip(poly,sign){const out=[];for(let i=0;i<poly.length;i++){const a=poly[i],b=poly[(i+1)%poly.length],da=sign*(a[0]-a[1]),db=sign*(b[0]-b[1]);if(da>=-1e-9)out.push(a);if((da>0&&db<0)||(da<0&&db>0)){const t=da/(da-db);out.push([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t])}}return out}
  const verts=[];const tri=(a,b,c)=>verts.push(...a.toArray(),...b.toArray(),...c.toArray());
  // A single conservative normal avoids cracks between the two clipped polygons.
  const n=parent.normal(.5,.5);
  const pos=(p,d)=>parent.point(...p).addScaledVector(n,d);
  for(const sign of [-1,1]){const poly=clip(cuts,sign);for(let i=1;i<poly.length-1;i++){tri(pos(poly[0],depth),pos(poly[i],depth),pos(poly[i+1],depth));tri(pos(poly[0],-.035),pos(poly[i+1],-.035),pos(poly[i],-.035))}}
- for(let i=0;i<4;i++){const a=cuts[i],b=cuts[(i+1)%4],da=a[0]-a[1],db=b[0]-b[1],edge=[a];if(da*db<0){const t=da/(da-db);edge.push([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t])}edge.push(b);for(let k=0;k<edge.length-1;k++){const p=edge[k],q=edge[k+1];tri(pos(p,-.035),pos(q,-.035),pos(q,depth));tri(pos(p,-.035),pos(q,depth),pos(p,depth))}}
+ for(let i=0;i<cuts.length;i++){const a=cuts[i],b=cuts[(i+1)%cuts.length],da=a[0]-a[1],db=b[0]-b[1],edge=[a];if(da*db<0){const t=da/(da-db);edge.push([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t])}edge.push(b);for(let k=0;k<edge.length-1;k++){const p=edge[k],q=edge[k+1];tri(pos(p,-.035),pos(q,-.035),pos(q,depth));tri(pos(p,-.035),pos(q,depth),pos(p,depth))}}
  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(verts,3));g.computeVertexNormals();mesh(g,m,0,0,0,group);
  return {point:(u,v)=>point(u,v).addScaledVector(n,depth),normal:()=>n.clone()};
 }
@@ -89,6 +94,7 @@ for(let j=0;j<5;j++)for(let i=0;i<8;i++){
  const a=k/count+.035,b=(k+1)/count-.035;
  const base=plate(face,.06,.94,a,b,.035+rand()*.07,armorMats[Math.floor(rand()*armorMats.length)]);
  const kind=Math.floor(rand()*7);
+ if(qualityLevel()===0)continue;
  if(kind===0){plate(base,.12,.88,.12,.88,.045+rand()*.045,steel)}
  if(kind===1){const fins=3+Math.floor(rand()*4);for(let f=0;f<fins;f++)plate(base,.16,.84,(f+.18)/fins,(f+.65)/fins,.045,dark)}
  if(kind===2){const socket=plate(base,.12,.42,.12,.4,.045,dark);plate(socket,.2,.8,.2,.8,.018,amber)}
@@ -96,6 +102,8 @@ for(let j=0;j<5;j++)for(let i=0;i<8;i++){
  if(kind===4){const inset=plate(base,.12,.88,.12,.88,.025,dark);for(let f=0;f<7;f++)plate(inset,.1,.9,(f+.15)/7,(f+.48)/7,.035,steel)}
  if(kind===5){for(let f=0;f<3;f++){const rail=plate(base,(f+.12)/3,(f+.82)/3,.12,.88,.055,dark);plate(rail,.12,.88,.12,.88,.018,hull)}}
  if(kind===6){const housing=plate(base,.15,.85,.18,.82,.055,dark);for(const u of [.12,.56])for(const v of [.12,.56])plate(housing,u,u+.3,v,v+.3,.035,steel)}
+ if(qualityLevel()>=2){for(const u of [.15,.85])for(const v of [.15,.85]){const p=base.point(u,v),n=base.normal(u,v);const bolt=mesh(new T.CylinderGeometry(.025,.032,.025,qualityLevel()===3?12:6),steel,0,0,0);bolt.position.copy(p).addScaledVector(n,.006);bolt.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),n)}}
+ if(qualityLevel()===3){for(let f=0;f<5;f++)plate(base,.45,.55,.12+f*.045,.14+f*.045,.012,dark)}
 
  }
 }
@@ -111,7 +119,7 @@ for(let k=0;k<count;k++){
  const nozzle=stage(.24+rand()*.3,radius*.92,radius*(.75+rand()*.25),dark);
  for(let f=0;f<4;f++){const z=chamber.front-(f+.5)*(chamber.front-chamber.back)/4;mesh(new T.TorusGeometry(radius*.91,radius*.045,8,32),f%2?dark:steel,0,0,z,engine)}
  stage(.075,nozzle.rBack*.78,nozzle.rBack*.78,glow);
- const fins=6+Math.floor(rand()*7);
+ const fins=[4,8,12,18][qualityLevel()]+Math.floor(rand()*3);
  for(let f=0;f<fins;f++){const angle=f*Math.PI*2/fins,rr=radius*.9;const o=box(Math.cos(angle)*rr,Math.sin(angle)*rr,(chamber.front+chamber.back)/2,radius*.13,radius*.18,(chamber.front-chamber.back)*.75,dark,engine);o.rotation.z=angle}
  check(mount.front>0&&Math.abs(x)+radius*.84<=aft.w+.001,'engine mount envelope');
 }
@@ -156,13 +164,13 @@ for(const side of [-1,1]){
 ship.updateMatrixWorld(true);
 ship.traverse(o=>{if(!o.isMesh)return;const p=o.geometry.getAttribute('position');let valid=!!p&&p.count>0;if(valid)for(let k=0;k<p.array.length;k++){if(!Number.isFinite(p.array[k])){valid=false;break}}check(valid,'finite mesh');});
 ship.userData={seed,style,sections,engineCount:count,audit};
-status.textContent='SEED '+seed+' | '+['ALLUNGATA','MASSICCIA','LARGA','ALTA'][style]+' | '+count+' PROPULSORI | 2 ATTRACCHI | VINCOLI: '+(audit.errors.length?'ATTENZIONE '+audit.errors.length:'OK '+audit.checks);
+status.textContent='SEED '+seed+' | '+['ALLUNGATA','MASSICCIA','LARGA','ALTA','RASTREMATA','DELTA','CABINA ALTA','TRASPORTO'][style]+' | '+count+' PROPULSORI | 2 ATTRACCHI | VINCOLI: '+(audit.errors.length?'ATTENZIONE '+audit.errors.length:'OK '+audit.checks)+' | '+['BASSA','MEDIA','ALTA','ULTRA'][qualityLevel()];
 }
 function regenerate(){const n=Number(document.querySelector('#seed').value);if(!Number.isSafeInteger(n)){status.textContent='Inserire un seed intero valido';return}build(n)}
 document.querySelector('#generate').onclick=regenerate;
 document.querySelector('#randomize').onclick=()=>{const input=document.querySelector('#seed');let seed;do{seed=Math.floor(Math.random()*4294967296)}while(seed===(Number(input.value)>>>0));input.value=String(seed);regenerate()};document.querySelector('#reset').onclick=()=>controls.reset();regenerate();
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
-function quality(){const q=document.querySelector('#quality').value;renderer.setPixelRatio(Math.min(devicePixelRatio,{low:1,medium:1.5,high:2,ultra:3}[q]));renderer.shadowMap.enabled=q!=='low';renderer.setSize(innerWidth,innerHeight);if(ship)ship.traverse(o=>{if(o.isMesh)o.material.needsUpdate=true})}
-document.querySelector('#quality').onchange=quality;quality();
+function quality(){const q=document.querySelector('#quality').value;renderer.setPixelRatio(Math.min(devicePixelRatio,{low:1,medium:1.5,high:2,ultra:3}[q]));renderer.shadowMap.enabled=q!=='low';scene.traverse(o=>{if(o.isDirectionalLight&&o.castShadow){const size=q==='ultra'?2048:1024;if(o.shadow.mapSize.x!==size){o.shadow.map?.dispose();o.shadow.map=null;o.shadow.mapSize.set(size,size)}}});renderer.setSize(innerWidth,innerHeight);if(ship)ship.traverse(o=>{if(o.isMesh)o.material.needsUpdate=true})}
+document.querySelector('#quality').onchange=()=>{quality();regenerate()};quality();
 renderer.setAnimationLoop((time)=>{controls.update();if(ship)ship.traverse(o=>{if(o.userData.blink)o.material.emissiveIntensity=1.2+1.1*Math.sin(time*.004)});renderer.render(scene,camera)});
 </script></body></html>
