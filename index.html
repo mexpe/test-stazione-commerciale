@@ -1,5 +1,5 @@
 <!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>GENESIS-01</title><style>
-*{box-sizing:border-box}body{margin:0;background:#05080d;color:#d4e4ee;font:14px monospace}canvas{display:block}#hud{position:absolute;top:20px;left:20px;padding:20px;background:#0b1520e8;border:1px solid #385366;max-width:calc(100% - 40px)}h1{font-size:23px;letter-spacing:4px;margin:0;color:#9ce4ff}p{color:#9aafbd}input,button,select{background:#142534;color:#d4e4ee;border:1px solid #476579;padding:9px;font:inherit}input{width:100px}button{cursor:pointer}#status{position:absolute;bottom:20px;left:20px;color:#9ce4ff;pointer-events:none}@media(max-width:600px){#hud{top:8px;left:8px;padding:10px;max-width:calc(100% - 16px)}h1{font-size:17px}#hud p{margin:6px 0;font-size:11px}input,button{padding:6px;font-size:12px}input{width:112px}#status{bottom:10px;left:10px;font-size:11px}} </style><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script></head><body><div id="hud"><h1>GENESIS-01</h1><p>V0.2.7 / INDUSTRIAL REALISM</p><label>SEED <input id="seed" type="number" value="42" step="1"></label> <button id="generate">Rigenera</button> <button id="randomize" type="button">Casuale</button><p>Trascina: orbita · Rotella: zoom</p><button id="reset">Ripristina visuale</button> <label>Qualità <select id="quality"><option value="auto">Automatica</option><option value="low">Bassa</option><option value="medium" selected>Media</option><option value="high">Alta</option><option value="ultra">Ultra</option></select></label><details style="margin-top:8px"><summary>Diagnostica superfici</summary><div id="diagnostics" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px"><label><input style="width:auto" type="checkbox" id="tex" checked>Texture</label><label><input style="width:auto" type="checkbox" id="rough" checked>Rugosità</label><label><input style="width:auto" type="checkbox" id="bump">Rilievo</label><label><input style="width:auto" type="checkbox" id="reflection" checked>Riflessi</label><label><input style="width:auto" type="checkbox" id="shadow" checked>Ombre</label></div></details><details style="margin-top:8px"><summary>Prestazioni</summary><div id="perf">In attesa...</div></details></div><div id="status" role="status">Inizializzazione...</div><script type="module">
+*{box-sizing:border-box}body{margin:0;background:#05080d;color:#d4e4ee;font:14px monospace}canvas{display:block}#hud{position:absolute;top:20px;left:20px;padding:20px;background:#0b1520e8;border:1px solid #385366;max-width:calc(100% - 40px)}h1{font-size:23px;letter-spacing:4px;margin:0;color:#9ce4ff}p{color:#9aafbd}input,button,select{background:#142534;color:#d4e4ee;border:1px solid #476579;padding:9px;font:inherit}input{width:100px}button{cursor:pointer}#status{position:absolute;bottom:20px;left:20px;color:#9ce4ff;pointer-events:none}@media(max-width:600px){#hud{top:8px;left:8px;padding:10px;max-width:calc(100% - 16px)}h1{font-size:17px}#hud p{margin:6px 0;font-size:11px}input,button{padding:6px;font-size:12px}input{width:112px}#status{bottom:10px;left:10px;font-size:11px}} </style><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script></head><body><div id="hud"><h1>GENESIS-01</h1><p>V0.3.0 / MODULAR EXPANSION</p><label>SEED <input id="seed" type="number" value="42" step="1"></label> <button id="generate">Rigenera</button> <button id="randomize" type="button">Casuale</button><p>Trascina: orbita · Rotella: zoom</p><button id="reset">Ripristina visuale</button> <label>Qualità <select id="quality"><option value="auto">Automatica</option><option value="low">Bassa</option><option value="medium" selected>Media</option><option value="high">Alta</option><option value="ultra">Ultra</option></select></label><details style="margin-top:8px"><summary>Diagnostica superfici</summary><div id="diagnostics" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px"><label><input style="width:auto" type="checkbox" id="tex" checked>Texture</label><label><input style="width:auto" type="checkbox" id="rough" checked>Rugosità</label><label><input style="width:auto" type="checkbox" id="bump">Rilievo</label><label><input style="width:auto" type="checkbox" id="reflection" checked>Riflessi</label><label><input style="width:auto" type="checkbox" id="shadow" checked>Ombre</label></div></details><details open style="margin-top:8px"><summary>Espansione stazione</summary><p><select id="portSelect"></select> <select id="moduleType"><option value="hab">Abitativo</option><option value="cargo">Cargo</option><option value="hub">Nodo</option></select></p><button id="attach">Aggiungi</button> <button id="undo">Annulla ultimo</button><p id="moduleStatus" role="status"></p></details><details style="margin-top:8px"><summary>Prestazioni</summary><div id="perf">In attesa...</div></details></div><div id="status" role="status">Inizializzazione...</div><script type="module">
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
@@ -195,7 +195,7 @@ function technicalAssembly(j,i,kind){
  }
 }
 for(const [key,kind] of technical){const [j,i]=key.split('/').map(Number);technicalAssembly(j,i,kind)}
-const mid=sections[2];
+const mid=sections[2];const rootPorts=[];
 for(const side of [-1,1]){
  const face=side===1?7:3,frame=surface(2,face),center=frame.point(.5,.32),normal=frame.normal(.5,.32);
  const port=new T.Group();port.position.copy(center);port.quaternion.setFromUnitVectors(new T.Vector3(1,0,0),normal);ship.add(port);
@@ -204,13 +204,49 @@ for(const side of [-1,1]){
  cyl(.25,0,0,rr,rr,.24,steel,'x',port);
  cyl(.39,0,0,rr*.76,rr*.76,.08,dark,'x',port);
  for(let k=0;k<8;k++){const a=k*Math.PI/4;box(.38,Math.cos(a)*rr*.87,Math.sin(a)*rr*.87,.08,.055,.055,amber,port)}
- port.userData={type:'dock',id:side<0?'A':'B',normal:normal.toArray(),occupied:false};
+ port.userData={type:'dock',id:side<0?'A':'B',normal:normal.toArray(),occupied:false};rootPorts.push({id:port.userData.id,p:center.clone().addScaledVector(normal,.43),n:normal.clone(),r:rr,owner:0});
 }
 ship.updateMatrixWorld(true);
 ship.traverse(o=>{if(!o.isMesh)return;const p=o.geometry.getAttribute('position');let valid=!!p&&p.count>0;if(valid)for(let k=0;k<p.array.length;k++){if(!Number.isFinite(p.array[k])){valid=false;break}}check(valid,'finite mesh');});
-ship.userData={seed,style,sections,engineCount:count,cockpit,drive,audit};batchShip();diagnostics();
+ship.userData={seed,style,sections,engineCount:count,cockpit,drive,audit};batchShip();diagnostics();restoreStation(seed,rootPorts);
 status.textContent='SEED '+seed+' | '+['ALLUNGATA','MASSICCIA','LARGA','ALTA','RASTREMATA','DELTA','CABINA ALTA','TRASPORTO'][style]+' | '+count+' PROPULSORI '+['COMPATTI','ASSIALI','CONICI'][drive]+' | CABINA '+['PANORAMICA','DOPPIA','TRIPLA'][cockpit]+' | 2 ATTRACCHI | VINCOLI: '+(audit.errors.length?'ATTENZIONE '+audit.errors.length:'OK '+audit.checks)+' | '+['BASSA','MEDIA','ALTA','ULTRA'][qualityLevel()];
 }
+let stationSeed=null,stationPlan=[],stationGroup=null,stationPorts=[],stationBounds=[];
+function restoreStation(seed,roots){
+ if(stationSeed!==seed){stationSeed=seed;stationPlan=[]}
+ if(stationGroup){scene.remove(stationGroup);stationGroup.traverse(o=>{if(o.isMesh)o.geometry.dispose()})}
+ stationGroup=new T.Group();scene.add(stationGroup);stationPorts=roots.map(p=>({...p,used:false}));stationBounds=[new T.Box3().setFromObject(ship)];
+ const old=stationPlan.slice();stationPlan=[];for(const item of old){if(!addStationModule(item.port,item.type,item.seed))break}
+ refreshStation();
+}
+const stationMaterials=[new T.MeshStandardMaterial({color:0x4c5862,metalness:.65,roughness:.48}),new T.MeshStandardMaterial({color:0x242c35,metalness:.55,roughness:.6}),new T.MeshStandardMaterial({color:0x929da2,metalness:.8,roughness:.4}),new T.MeshStandardMaterial({color:0xffd69a,emissive:0xffb65a,emissiveIntensity:.8})];
+function addStationModule(id,type,seed){
+ const p=stationPorts.find(x=>x.id===id&&!x.used);if(!p)return false;
+ const rand=rng(seed),r=p.r*(type==='hub'?1.65:1.45+rand()*.45),len=p.r*(type==='hub'?3.2:5+rand()*2.5),neck=p.r*1.1;
+ const g=new T.Group();g.position.copy(p.p);g.quaternion.setFromUnitVectors(new T.Vector3(1,0,0),p.n);
+ function part(geo,mat,x,y=0,z=0,rot=0){const o=new T.Mesh(geo,stationMaterials[mat]);o.position.set(x,y,z);o.rotation.z=rot;g.add(o);return o}
+ function barrel(a,b,length,x,mat){return part(new T.CylinderGeometry(b,a,length,qualityLevel()>=2?32:16),mat,x,0,0,-Math.PI/2)}
+ barrel(p.r,p.r,neck,neck/2,2);barrel(p.r,r,neck,neck*1.5,1);
+ const start=neck*2,end=start+len;
+ barrel(r,r,len,start+len/2,0);
+ for(const x of [start+.08,end-.08])barrel(r*1.06,r*1.06,.16,x,2);
+ for(let i=0;i<8;i++){const a=i*Math.PI/4;const o=part(new T.BoxGeometry(len*.68,.09,r*.42),type==='cargo'?2:1,start+len/2,Math.cos(a)*r,Math.sin(a)*r);o.rotation.x=a; if(type==='hab'){const w=part(new T.BoxGeometry(len*.22,.105,r*.18),3,start+len*.6,Math.cos(a)*r,Math.sin(a)*r);w.rotation.x=a}}
+ barrel(r,p.r,neck,end+neck/2,1);barrel(p.r,p.r,.15,end+neck+.075,2);
+ const far=end+neck+.15;
+ g.updateMatrixWorld(true);
+ const bound=new T.Box3().setFromObject(g);
+ // Conservative broad phase: exclude the parent only; its connector is intentionally touching.
+ if(stationBounds.some((b,i)=>i!==p.owner&&b.intersectsBox(bound))){g.traverse(o=>{if(o.isMesh)o.geometry.dispose()});return false}
+ const owner=stationBounds.length;stationBounds.push(bound);stationGroup.add(g);p.used=true;
+ const world=(x,y,z)=>g.localToWorld(new T.Vector3(x,y,z));
+ const direction=(x,y,z)=>new T.Vector3(x,y,z).applyQuaternion(g.quaternion);
+ stationPorts.push({id:'M'+owner+'-A',p:world(far,0,0),n:direction(1,0,0),r:p.r,owner,used:false});
+ if(type==='hub'){for(const sign of [-1,1]){const x=start+len/2;const o=part(new T.CylinderGeometry(p.r,p.r,.35,24),2,x,sign*(r+.175),0);g.updateMatrixWorld(true);stationPorts.push({id:'M'+owner+(sign<0?'-B':'-C'),p:world(x,sign*(r+.35),0),n:direction(0,sign,0),r:p.r,owner,used:false})}bound.setFromObject(g)}
+ stationPlan.push({port:id,type,seed});invalidate();return true;
+}
+function refreshStation(){const sel=document.querySelector('#portSelect'),prev=sel.value;sel.replaceChildren();for(const p of stationPorts.filter(p=>!p.used)){const o=document.createElement('option');o.value=p.id;o.textContent='Attracco '+p.id;sel.append(o)}if([...sel.options].some(o=>o.value===prev))sel.value=prev;document.querySelector('#moduleStatus').textContent=stationPlan.length+' moduli | '+sel.options.length+' attracchi liberi';document.querySelector('#attach').disabled=!sel.options.length;document.querySelector('#undo').disabled=!stationPlan.length;invalidate()}
+document.querySelector('#attach').onclick=()=>{const id=document.querySelector('#portSelect').value,type=document.querySelector('#moduleType').value;if(addStationModule(id,type,Math.floor(Math.random()*4294967296))){refreshStation();const b=new T.Box3().setFromObject(stationGroup).union(stationBounds[0]);const c=b.getCenter(new T.Vector3()),size=b.getSize(new T.Vector3()).length();const dir=camera.position.clone().sub(controls.target).normalize();controls.target.copy(c);camera.position.copy(c).addScaledVector(dir,Math.max(8,size*1.3));controls.maxDistance=Math.max(70,size*3);controls.update()}else document.querySelector('#moduleStatus').textContent='Attracco non disponibile: possibile collisione'};
+document.querySelector('#undo').onclick=()=>{stationPlan.pop();regenerate()};
 function regenerate(){const n=Number(document.querySelector('#seed').value);if(!Number.isSafeInteger(n)){status.textContent='Inserire un seed intero valido';return}build(n)}
 document.querySelector('#generate').onclick=regenerate;
 document.querySelector('#randomize').onclick=()=>{const input=document.querySelector('#seed');let seed;do{seed=Math.floor(Math.random()*4294967296)}while(seed===(Number(input.value)>>>0));input.value=String(seed);regenerate()};document.querySelector('#reset').onclick=()=>controls.reset();regenerate();
